@@ -2,6 +2,12 @@
 
 All notable changes to this component are documented here.
 
+## [1.10.6] - 2026-11-30
+
+### Fixes
+
+- **deps**: bump tomlkit from 0.14.0 to 0.15.3 (`c2b94ed`)
+
 ## [1.10.5] - 2026-11-30
 
 ### Fixes
