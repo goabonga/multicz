@@ -2,6 +2,12 @@
 
 All notable changes to this component are documented here.
 
+## [1.10.5] - 2026-11-30
+
+### Fixes
+
+- **deps**: bump packaging from 26.3 to 26.4 (`6f6557c`)
+
 ## [1.10.4] - 2026-11-24
 
 ### Fixes
