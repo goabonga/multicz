@@ -11,9 +11,10 @@ from pathlib import Path
 import typer
 from packaging.version import Version
 
-from ...changelog import CascadeEntry
+from ...changelog import CascadeEntry, render_body, section_blocks
 from ...commits import (
     commits_in_range,
+    file_at,
     previous_stable_tag,
     previous_tag,
     tag_prefix,
@@ -21,7 +22,7 @@ from ...commits import (
 )
 from ...config import ComponentMatcher
 from ...planner import owned_files
-from ...plugins import run_enrich_changelog
+from ...plugins import ChangelogEntry, run_enrich_changelog
 from .. import app, err, presenters
 from .._shared import (
     _build_plan_or_exit,
@@ -130,6 +131,42 @@ def _cascade_entries_from_sibling_tags(
     return entries
 
 
+def _plugin_sections_from_changelog(
+    config, repo: Path, owner: str, tag: str, version: str, commits, cascades
+) -> list[ChangelogEntry]:
+    """Read back the sections plugins wrote into ``owner``'s changelog.
+
+    Plugins compute their sections against the working tree and the
+    latest tags, so calling them again for a past tag would describe
+    today's state. The changelog committed with the release holds what
+    they wrote at the time: every H3 of the ``## [<version>]`` section
+    that the commits and cascades do not produce is taken as a plugin
+    section. The file is read at ``tag``, so later edits do not leak in.
+    """
+    changelog = config.components[owner].changelog
+    if changelog is None:
+        return []
+    text = file_at(repo, tag, changelog.as_posix())
+    if text is None:
+        return []
+    own = render_body(
+        commits,
+        sections=config.project.changelog_sections,
+        bump_rules=config.bump_rules_for(owner),
+        breaking_title=config.project.breaking_section_title,
+        other_title=config.project.other_section_title,
+        cascades=cascades,
+        cascade_title=config.project.cascade_section_title,
+        cascade_format=config.project.cascade_changelog_format,
+    )
+    own_titles = {line[4:].strip() for line in own.splitlines() if line.startswith("### ")}
+    return [
+        ChangelogEntry(section=title, component=owner, lines=tuple(items))
+        for title, items in section_blocks(text, version)
+        if title not in own_titles and items
+    ]
+
+
 @app.command(name="release-notes")
 def release_notes_cmd(
     component: str = typer.Argument(
@@ -196,19 +233,17 @@ def release_notes_cmd(
         else:
             prev = previous_stable_tag(repo, prefix, tag)
         commits = _filtered_commits_in_range(owner, config, repo, matcher, since=prev, end=tag)
+        cascades = _cascade_entries_from_sibling_tags(config, repo, matcher, tag, owner)
         sections.append(
             ReleaseNotesSection(
                 component=owner,
                 from_version=prev[len(prefix) :] if prev else None,
                 to_version=str(target_version),
                 commits=tuple(commits),
-                cascades=tuple(
-                    _cascade_entries_from_sibling_tags(
-                        config,
-                        repo,
-                        matcher,
-                        tag,
-                        owner,
+                cascades=tuple(cascades),
+                plugin_sections=tuple(
+                    _plugin_sections_from_changelog(
+                        config, repo, owner, tag, tag[len(prefix) :], commits, cascades
                     )
                 ),
             )

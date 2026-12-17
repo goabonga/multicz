@@ -123,6 +123,9 @@ def enrich_changelog(
 ```
 
 Called per component during changelog / release-notes rendering.
+`multicz release-notes --tag` does not call it: it reads the sections
+back from the changelog committed at the tag
+([details](cli.md#release-notes)).
 Return [`ChangelogEntry`](#changelog-entry) objects; each one becomes a
 section in the rendered markdown. Sections returned with the same
 title (`section="Removed"`, etc.) merge with whatever the

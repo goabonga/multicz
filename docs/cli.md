@@ -381,6 +381,16 @@ Stable release tags read commits since the previous *stable* tag (so
 `v1.3.0` consolidates the whole RC cycle). Pre-release tags read
 since the immediately previous tag (each RC shows only its delta).
 
+With `--tag`, the sections plugins added through
+[`enrich_changelog`](plugins.md#enrich_changelog) (such as
+`Upstream: …` or `Deprecated`) are read back from the component's
+changelog as committed at that tag: every H3 of the release's
+`## [<version>]` section that the commits and cascades do not produce
+is kept. The plugins are not called again, since they describe the
+current tree and tags, not the past release. A component without a
+`changelog` gets no plugin sections in `--tag` mode, and a plugin line
+merged into a commit section (`Features`, …) is not recovered.
+
 Output formats:
 
 - `md` (default) - sections (`### Features`, `### Fixes`, …)
