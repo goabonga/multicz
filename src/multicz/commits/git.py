@@ -59,6 +59,15 @@ def latest_tag(cwd: Path, prefix: str) -> str | None:
     return versioned[-1][1]
 
 
+def file_at(cwd: Path, rev: str, path: str) -> str | None:
+    """Return the content of ``path`` (POSIX, relative to the repository
+    root) as it was at ``rev``, or ``None`` when it did not exist there."""
+    try:
+        return _run_git(["show", f"{rev}:{path}"], cwd)
+    except GitError:
+        return None
+
+
 def tags_pointing_at(cwd: Path, rev: str) -> list[str]:
     """Return every tag whose name points at the same commit as ``rev``.
 
