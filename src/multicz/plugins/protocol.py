@@ -89,7 +89,9 @@ class ChangelogEntry:
     """A custom changelog / release-notes section a plugin contributes.
 
     ``section`` is the H3 heading (e.g. ``"Deprecated"`` / ``"Removed"``).
-    ``lines`` are the bullet body — already formatted markdown lines.
+    ``lines`` hold one bullet each, without the ``- `` marker: the
+    renderer adds it, so a line starting with ``- `` renders as a nested
+    ``- - `` bullet.
     """
 
     section: str

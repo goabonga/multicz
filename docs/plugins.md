@@ -245,7 +245,7 @@ than `PluginContext`, with no `plan` field.
 class ChangelogEntry:
     section: str                    # e.g. "Removed", "Deprecated"
     component: str
-    lines: tuple[str, ...] = ()     # one rendered bullet per line
+    lines: tuple[str, ...] = ()     # one bullet per line, without the "- " marker
 ```
 
 ## Built-in plugins { #builtin }

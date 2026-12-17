@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from multicz.changelog.markdown import render_body
 from multicz.plugins import PluginContext
 from multicz.plugins.builtin.upstream_notes import UpstreamNotesPlugin
 
@@ -269,7 +270,32 @@ def test_enrich_changelog_emits_section_for_upstream_drift(upstream_repo: Path):
     assert entry.section == "Upstream: root (v1.1.0 → v1.2.0)"
     assert entry.component == "config"
     assert len(entry.lines) == 1
-    assert entry.lines[0].startswith("- fix: pin azurerm provider (")
+    assert entry.lines[0].startswith("fix: pin azurerm provider (")
+
+
+def test_enrich_changelog_lines_render_as_single_bullets(upstream_repo: Path):
+    """``ChangelogEntry.lines`` hold the bullet *body*: the markdown
+    renderer adds the ``- `` marker, so the plugin must not add its own
+    (it used to, which rendered ``- - feat: …``)."""
+    plugin = UpstreamNotesPlugin()
+    subprocess.run(["git", "tag", "-d", "config-v1.0.0"], cwd=upstream_repo, check=True)
+    cfg = _config(
+        {
+            "config": _component(paths=["config/**"], depends_on=["root"]),
+            "root": _component(paths=["root/**"]),
+        }
+    )
+    ctx = _ctx(
+        upstream_repo,
+        cfg,
+        bumps={"config": _planned("config", "0.0.0", "1.0.0")},
+        plugin_config={"max_commits": 1},
+    )
+    body = render_body([], plugin_sections=plugin.enrich_changelog(ctx, "config"))
+    bullets = [line for line in body.splitlines() if line.startswith("- ")]
+    assert len(bullets) == 2
+    assert not any(line.startswith("- - ") for line in bullets)
+    assert bullets[-1] == "- … and 1 more"
 
 
 def test_enrich_changelog_skips_upstream_when_head_equals_baseline(
@@ -352,7 +378,7 @@ def test_enrich_changelog_truncates_with_max_commits(upstream_repo: Path):
     entries = plugin.enrich_changelog(ctx, "config")
     lines = entries[0].lines
     assert len(lines) == 2
-    assert lines[-1] == "- … and 1 more"
+    assert lines[-1] == "… and 1 more"
 
 
 def test_enrich_changelog_ignores_release_and_ignored_commits(upstream_repo: Path):

@@ -175,9 +175,9 @@ class UpstreamNotesPlugin(BasePlugin):
             for c in commits[:max_commits]:
                 scope = f"({c.scope})" if c.scope else ""
                 bang = "!" if c.breaking else ""
-                lines.append(f"- {c.type}{scope}{bang}: {c.subject} ({c.sha[:7]})")
+                lines.append(f"{c.type}{scope}{bang}: {c.subject} ({c.sha[:7]})")
             if len(commits) > max_commits:
-                lines.append(f"- … and {len(commits) - max_commits} more")
+                lines.append(f"… and {len(commits) - max_commits} more")
 
             prev_label = prev_tag[len(up_prefix) :] if prev_tag else "∅"
             head_label = head_tag[len(up_prefix) :]
