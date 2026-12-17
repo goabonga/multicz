@@ -395,7 +395,12 @@ Output formats:
 
 - `md` (default) - sections (`### Features`, `### Fixes`, …)
 - `text` - plain ASCII
-- `json` - `{"sections": [...]}`
+- `json` - `{"sections": [...]}`, one object per component with
+  `component`, `from_version`, `to_version`, `commits`, `cascades` and
+  `plugin_sections`. `plugin_sections` lists what plugins contribute
+  through [`enrich_changelog`](plugins.md#enrich_changelog), as
+  `{"section": "Deprecated", "lines": ["..."]}` objects (an empty list
+  when there are none), the same sections the `md` form renders.
 
 ## `artifacts`
 

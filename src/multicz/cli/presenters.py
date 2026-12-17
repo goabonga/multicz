@@ -582,6 +582,13 @@ def render_release_notes(
                             }
                             for e in s.cascades
                         ],
+                        # Same entries as the markdown form renders: a
+                        # section needs a title and at least one line.
+                        "plugin_sections": [
+                            {"section": e.section, "lines": list(e.lines)}
+                            for e in s.plugin_sections
+                            if e.section and e.lines
+                        ],
                     }
                     for s in sections
                 ]
