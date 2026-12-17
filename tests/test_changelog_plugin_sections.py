@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from multicz.changelog.markdown import render_body, render_section
+from multicz.changelog.markdown import render_body, render_section, section_blocks
 from multicz.commits import parse_commit
 from multicz.plugins import ChangelogEntry
 
@@ -94,3 +94,45 @@ def test_multiple_plugin_entries_same_section_concatenate():
     assert "- a" in out
     assert "- b" in out
     assert "- c" in out
+
+
+CHANGELOG = """# Changelog
+
+## [1.1.0] - 2026-02-01
+
+### Upstream: root (v1.0.0 → v1.1.0)
+
+- feat: add subnet (`aaaaaaa`)
+- fix: pin provider
+  on two lines
+
+### Features
+
+- **api**: login (`bbbbbbb`)
+
+## [1.0.0] - 2026-01-01
+
+### Upstream: root (up to v1.0.0)
+
+- feat: seed
+"""
+
+
+def test_section_blocks_reads_one_version_back():
+    assert section_blocks(CHANGELOG, "1.1.0") == [
+        (
+            "Upstream: root (v1.0.0 → v1.1.0)",
+            ["feat: add subnet (`aaaaaaa`)", "fix: pin provider\n  on two lines"],
+        ),
+        ("Features", ["**api**: login (`bbbbbbb`)"]),
+    ]
+
+
+def test_section_blocks_stops_at_the_next_release():
+    assert section_blocks(CHANGELOG, "1.0.0") == [
+        ("Upstream: root (up to v1.0.0)", ["feat: seed"]),
+    ]
+
+
+def test_section_blocks_of_an_absent_version_is_empty():
+    assert section_blocks(CHANGELOG, "9.9.9") == []

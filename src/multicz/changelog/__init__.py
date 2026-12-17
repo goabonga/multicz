@@ -38,6 +38,7 @@ from .markdown import (
     insert_section,
     render_body,
     render_section,
+    section_blocks,
     update_changelog_file,
 )
 from .root import (
@@ -64,6 +65,7 @@ __all__ = [
     "render_root_section",
     "render_section",
     "render_stanza",
+    "section_blocks",
     "to_debian_pre",
     "update_changelog_file",
     "update_root_changelog_file",

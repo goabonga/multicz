@@ -209,6 +209,34 @@ def render_body(
     return "\n".join(out)
 
 
+def section_blocks(text: str, version: str) -> list[tuple[str, list[str]]]:
+    """Read back the H3 blocks of the ``## [<version>]`` section of a changelog.
+
+    Returns ``(title, items)`` pairs in file order, where ``items`` are
+    the bullet bodies without their ``- `` marker (the shape of
+    :attr:`ChangelogEntry.lines`); a line that continues a bullet is
+    kept with it. An absent section gives ``[]``.
+    """
+    heading = f"## [{version}]"
+    blocks: list[tuple[str, list[str]]] = []
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if inside:
+                break
+            inside = line.startswith(heading)
+            continue
+        if not inside:
+            continue
+        if line.startswith("### "):
+            blocks.append((line[4:].strip(), []))
+        elif blocks and line.startswith("- "):
+            blocks[-1][1].append(line[2:])
+        elif blocks and blocks[-1][1] and line.strip():
+            blocks[-1][1][-1] += "\n" + line
+    return blocks
+
+
 def render_section(
     version: str,
     commits: Iterable[Commit],
