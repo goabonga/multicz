@@ -2,6 +2,12 @@
 
 All notable changes to this component are documented here.
 
+## [1.10.9] - 2026-12-17
+
+### Fixes
+
+- **cli**: include plugin sections in release-notes json output (`51e5123`)
+
 ## [1.10.8] - 2026-12-17
 
 ### Fixes
