@@ -52,6 +52,25 @@ def test_plugin_advice_json(out: io.StringIO) -> None:
     assert json.loads(out.getvalue()) == {"advice": ["a", "b"]}
 
 
+MARKUP_ADVICE = ["dev: ships 1 change \\[Upstream: google (v0.1.0 → v0.2.0)]", "[bold]due[/] soon"]
+PLAIN_ADVICE = ["dev: ships 1 change [Upstream: google (v0.1.0 → v0.2.0)]", "due soon"]
+
+
+def test_plugin_advice_json_drops_rich_markup(out: io.StringIO) -> None:
+    presenters.render_plugin_advice(MARKUP_ADVICE, output="json")
+    assert json.loads(out.getvalue()) == {"advice": PLAIN_ADVICE}
+
+
+def test_plan_json_advice_drops_rich_markup(out: io.StringIO) -> None:
+    presenters.render_plan([], None, output="json", advice=MARKUP_ADVICE)
+    assert json.loads(out.getvalue())["advice"] == PLAIN_ADVICE
+
+
+def test_plugin_advice_json_keeps_malformed_markup_verbatim(out: io.StringIO) -> None:
+    presenters.render_plugin_advice(["closing [/oops] tag"], output="json")
+    assert json.loads(out.getvalue()) == {"advice": ["closing [/oops] tag"]}
+
+
 def test_plugin_advice_text(out: io.StringIO) -> None:
     presenters.render_plugin_advice(["first tip"], output="text")
     assert "first tip" in out.getvalue()

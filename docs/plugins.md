@@ -137,7 +137,9 @@ def status_lines(self, ctx: PluginContext) -> list[str]: ...
 Called by `multicz status` and `multicz plan`. Each returned string is
 printed verbatim under the bump table, prefixed with a magenta arrow.
 Rich markup (`[bold]`, `[red]`, …) is supported - escape literal
-brackets with `\[` if you mean them literally.
+brackets with `\[` if you mean them literally. In
+`multicz plan --output json` the lines appear under `advice` as plain
+text: markup tags are removed and `\[` becomes `[`.
 
 ### `affects` { #affects }
 

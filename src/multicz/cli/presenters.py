@@ -17,7 +17,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from rich.errors import MarkupError
 from rich.table import Table
+from rich.text import Text
 
 from ..changelog import render_body
 from . import console
@@ -77,7 +79,7 @@ def render_plan(
         if violations:
             payload["violations"] = [_violation_to_dict(v) for v in violations]
         if advice:
-            payload["advice"] = list(advice)
+            payload["advice"] = _plain_advice(advice)
         console.print_json(data=payload)
         return
 
@@ -247,13 +249,29 @@ def render_plugin_advice(lines, *, output: str) -> None:
     out from the bump table without screaming like a violation.
     """
     if output == "json":
-        console.print_json(data={"advice": list(lines)})
+        console.print_json(data={"advice": _plain_advice(lines)})
         return
     if not lines:
         return
     console.print()
     for line in lines:
         console.print(f"  [magenta]→[/] {line}")
+
+
+def _plain_advice(lines) -> list[str]:
+    """Drop the Rich markup of :meth:`Plugin.status_lines` for JSON.
+
+    Markup (``[bold]``, ``\\[`` escapes) only means something to the
+    terminal: JSON gets the text a reader would see. A line whose
+    markup does not parse is kept verbatim.
+    """
+    plain: list[str] = []
+    for line in lines:
+        try:
+            plain.append(Text.from_markup(line).plain)
+        except MarkupError:
+            plain.append(line)
+    return plain
 
 
 def _violation_to_dict(v) -> dict:
