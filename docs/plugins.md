@@ -316,7 +316,10 @@ by construction, what this deployment ships.
 Behaviour:
 
 - **`enrich_changelog`** - one `Upstream: <name> (v… → v…)` section per
-  upstream whose tag advanced. Commits are filtered by the same
+  upstream whose tag advanced. On the downstream's first release there
+  is no previous upstream version, and the section reads
+  `Upstream: <name> (up to v…)`, listing every upstream commit up to
+  that tag. Commits are filtered by the same
   `release_commit_pattern` and per-component `ignored_types` that the
   planner uses, and only commits touching files owned by the upstream
   are kept.

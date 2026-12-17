@@ -19,6 +19,9 @@ This plugin adds one section per upstream::
     ### Upstream: module (v0.9.1 → v0.9.2)
     - fix: pin azurerm provider (d4e5f6a)
 
+On the component's first release there is no previous version, and
+the heading reads ``### Upstream: root (up to v1.4.0)``.
+
 Baseline resolution
 -------------------
 For each upstream, the "previous" version is the highest upstream tag
@@ -179,11 +182,16 @@ class UpstreamNotesPlugin(BasePlugin):
             if len(commits) > max_commits:
                 lines.append(f"… and {len(commits) - max_commits} more")
 
-            prev_label = prev_tag[len(up_prefix) :] if prev_tag else "∅"
-            head_label = head_tag[len(up_prefix) :]
+            head_label = f"v{head_tag[len(up_prefix) :]}"
+            # First release of `component`: no previous upstream version.
+            span = (
+                f"v{prev_tag[len(up_prefix) :]} → {head_label}"
+                if prev_tag
+                else f"up to {head_label}"
+            )
             entries.append(
                 ChangelogEntry(
-                    section=f"Upstream: {upstream} (v{prev_label} → v{head_label})",
+                    section=f"Upstream: {upstream} ({span})",
                     component=component,
                     lines=tuple(lines),
                 )

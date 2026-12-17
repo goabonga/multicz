@@ -328,7 +328,8 @@ def test_enrich_changelog_skips_upstream_when_head_equals_baseline(
 def test_enrich_changelog_with_no_baseline_tag_still_emits(upstream_repo: Path):
     """First release of the downstream component — no baseline tag
     exists yet. The plugin must still surface upstream commits, with the
-    section labelled ``v∅ → v<head>``."""
+    section labelled ``up to v<head>``: there is no previous version to
+    show."""
     plugin = UpstreamNotesPlugin()
     subprocess.run(
         ["git", "tag", "-d", "config-v1.0.0"],
@@ -348,7 +349,7 @@ def test_enrich_changelog_with_no_baseline_tag_still_emits(upstream_repo: Path):
     )
     entries = plugin.enrich_changelog(ctx, "config")
     assert len(entries) == 1
-    assert entries[0].section == "Upstream: root (v∅ → v1.2.0)"
+    assert entries[0].section == "Upstream: root (up to v1.2.0)"
     # Both upstream commits (feat + fix) are surfaced because there's no
     # baseline to bound the range.
     assert len(entries[0].lines) == 2
