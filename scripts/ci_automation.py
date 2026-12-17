@@ -485,6 +485,18 @@ def required_checks(base=None):
     return set()
 
 
+def check_finished(check):
+    """Whether a check run is over.
+
+    GitHub sometimes leaves a finished check run ``in_progress`` although it
+    already carries its conclusion and completion time; such a run never
+    moves on, so its conclusion is trusted.
+    """
+    return check["status"] == "completed" or bool(
+        check.get("conclusion") and check.get("completed_at")
+    )
+
+
 def checks_ready(runs, statuses, required):
     required = set(required)
     # A rerun supersedes older attempts with the same app and check name.
@@ -495,7 +507,7 @@ def checks_ready(runs, statuses, required):
             latest[key] = check
     checks = [c for c in latest.values() if not c["name"].startswith(MERGE_JOB_PREFIX)]
     if any(
-        c["status"] == "completed" and c["conclusion"] not in {"success", "neutral", "skipped"}
+        check_finished(c) and c["conclusion"] not in {"success", "neutral", "skipped"}
         for c in checks
     ):
         raise ValueError("A check failed")
@@ -508,7 +520,7 @@ def checks_ready(runs, statuses, required):
         bool(required)
         and required <= names.keys()
         and any(names[name]["conclusion"] == "success" for name in required)
-        and all(c["status"] == "completed" for c in checks)
+        and all(check_finished(c) for c in checks)
         and (not statuses.get("statuses") or statuses["state"] == "success")
     )
 

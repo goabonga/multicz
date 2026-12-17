@@ -277,6 +277,19 @@ def test_a_missing_or_pending_required_check_is_not_ready() -> None:
     assert not ci.checks_ready(pending, NO_STATUS, {"lint", "test"})
 
 
+def test_a_concluded_check_left_in_progress_is_finished() -> None:
+    stuck = {**run_check("test", "success", 2), "status": "in_progress"}
+    stuck["completed_at"] = "2026-12-17T12:43:21Z"
+    assert ci.checks_ready([run_check("lint", "success"), stuck], NO_STATUS, {"lint", "test"})
+
+
+def test_a_concluded_failure_left_in_progress_aborts() -> None:
+    stuck = {**run_check("lint", "failure"), "status": "in_progress"}
+    stuck["completed_at"] = "2026-12-17T12:43:21Z"
+    with pytest.raises(ValueError, match="A check failed"):
+        ci.checks_ready([stuck], NO_STATUS, {"lint"})
+
+
 def test_a_failed_check_aborts() -> None:
     with pytest.raises(ValueError, match="A check failed"):
         ci.checks_ready([run_check("lint", "failure")], NO_STATUS, {"lint"})
