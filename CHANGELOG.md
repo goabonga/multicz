@@ -2,6 +2,16 @@
 
 All notable changes to this component are documented here.
 
+## [1.10.8] - 2026-12-17
+
+### Fixes
+
+- **plugins**: stop upstream-notes doubling its changelog bullets (`fb323c0`)
+- **cli**: print plugin output inside the single json document (`073b180`)
+- **cli**: drop rich markup from plugin advice in json output (`69397d0`)
+- **plugins**: label a first upstream-notes section "up to" its version (`2ef3397`)
+- **cli**: keep plugin sections in release-notes for a past tag (`ac4fd7e`)
+
 ## [1.10.7] - 2026-11-30
 
 ### Fixes

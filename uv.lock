@@ -631,7 +631,7 @@ wheels = [
 
 [[package]]
 name = "multicz"
-version = "1.10.7"
+version = "1.10.8"
 source = { editable = "." }
 dependencies = [
     { name = "packaging" },
