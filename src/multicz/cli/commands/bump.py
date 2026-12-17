@@ -240,7 +240,9 @@ def bump(
     # removal policy, license check, etc.). Errors abort here BEFORE
     # any write touches the repo. Warnings + infos surface but proceed.
     violations = run_post_plan(config, repo, plan)
-    if violations:
+    # In JSON mode the violations are printed once: alone when they
+    # abort the bump, otherwise inside the bump result document.
+    if violations and (output != "json" or has_errors(violations)):
         presenters.render_plugin_violations(violations, output=output)
     if has_errors(violations):
         raise typer.Exit(code=1)
@@ -545,4 +547,4 @@ def bump(
     if summary is not None:
         presenters.append_bump_summary(summary, result, config)
 
-    presenters.render_bump_result(result, config, output=output)
+    presenters.render_bump_result(result, config, output=output, violations=violations)

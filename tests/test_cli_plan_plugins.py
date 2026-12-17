@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -85,3 +86,39 @@ def test_plan_force_bumps_without_commits(repo: Path):
     result = CliRunner().invoke(app, ["plan", "--force", "api:patch"])
     assert result.exit_code == 0, result.output
     assert "1.2.0 → 1.2.1" in result.output
+
+
+def test_plan_json_is_one_document_with_violations_and_advice(repo: Path):
+    _commit(
+        repo,
+        {"src/main.py": "# DEPRECATED since=1.0.0 remove_in=1.3.0 - use y\nx = 2\n"},
+        "feat: add stuff",
+    )
+    result = CliRunner().invoke(app, ["plan", "--output", "json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert payload["bumps"]["api"]["next_version"] == "1.3.0"
+    assert [v["plugin"] for v in payload["violations"]] == ["deprecation"]
+    assert any("1 due for removal" in line for line in payload["advice"])
+
+
+def test_plan_json_without_plugin_output_has_no_plugin_keys(repo: Path):
+    _commit(repo, {"src/main.py": "x = 2\n"}, "feat: add stuff")
+    result = CliRunner().invoke(app, ["plan", "--output", "json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert "violations" not in payload
+    assert "advice" not in payload
+
+
+def test_bump_json_is_one_document_with_warnings(repo: Path):
+    _commit(
+        repo,
+        {"src/main.py": "# DEPRECATED since=1.0.0 remove_in=1.3.0 - use y\nx = 2\n"},
+        "feat: add stuff",
+    )
+    result = CliRunner().invoke(app, ["bump", "--dry-run", "--output", "json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert payload["bumps"]["api"]["next_version"] == "1.3.0"
+    assert [v["severity"] for v in payload["violations"]] == ["warning"]

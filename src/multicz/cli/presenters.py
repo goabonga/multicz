@@ -34,7 +34,14 @@ from .results import (
 # ============ plan / status ============
 
 
-def render_plan(plan_obj, config, *, output: str) -> None:
+def render_plan(
+    plan_obj,
+    config,
+    *,
+    output: str,
+    violations=(),
+    advice=(),
+) -> None:
     """Render a bump plan in the requested format.
 
     ``output`` is one of ``"text"`` or ``"json"``. The markdown summary
@@ -43,6 +50,12 @@ def render_plan(plan_obj, config, *, output: str) -> None:
 
     ``config`` is required because the JSON form embeds per-component
     rendered artifact refs.
+
+    ``violations`` and ``advice`` only shape the JSON form: they are
+    embedded under keys of the same name, present only when a plugin
+    reported something, so stdout stays a single JSON document. The
+    text form prints them with :func:`render_plugin_violations` and
+    :func:`render_plugin_advice`.
     """
     if output == "json":
         payload = {
@@ -61,6 +74,10 @@ def render_plan(plan_obj, config, *, output: str) -> None:
                 for bump in plan_obj
             },
         }
+        if violations:
+            payload["violations"] = [_violation_to_dict(v) for v in violations]
+        if advice:
+            payload["advice"] = list(advice)
         console.print_json(data=payload)
         return
 
@@ -239,6 +256,18 @@ def render_plugin_advice(lines, *, output: str) -> None:
         console.print(f"  [magenta]→[/] {line}")
 
 
+def _violation_to_dict(v) -> dict:
+    """Project a :class:`multicz.plugins.Violation` to its JSON shape."""
+    return {
+        "severity": v.severity.value,
+        "message": v.message,
+        "plugin": v.plugin,
+        "component": v.component,
+        "file": str(v.file) if v.file else None,
+        "line": v.line,
+    }
+
+
 def render_plugin_violations(violations, *, output: str) -> None:
     """Render the list of :class:`multicz.plugins.Violation` raised by
     installed plugins after :meth:`Plugin.post_plan`.
@@ -248,21 +277,7 @@ def render_plugin_violations(violations, *, output: str) -> None:
     emits an array suited for CI consumers.
     """
     if output == "json":
-        console.print_json(
-            data={
-                "violations": [
-                    {
-                        "severity": v.severity.value,
-                        "message": v.message,
-                        "plugin": v.plugin,
-                        "component": v.component,
-                        "file": str(v.file) if v.file else None,
-                        "line": v.line,
-                    }
-                    for v in violations
-                ]
-            }
-        )
+        console.print_json(data={"violations": [_violation_to_dict(v) for v in violations]})
         return
     colour = {"error": "red", "warning": "yellow", "info": "cyan"}
     glyph = {"error": "✗", "warning": "!", "info": "·"}
@@ -309,8 +324,14 @@ def render_bump_result(
     config,
     *,
     output: str,
+    violations=(),
 ) -> None:
-    """Render the post-write result of a ``multicz bump`` invocation."""
+    """Render the post-write result of a ``multicz bump`` invocation.
+
+    ``violations`` (warnings and infos that let the bump proceed) are
+    embedded in the JSON form under ``"violations"`` when present, so
+    stdout stays a single JSON document.
+    """
     if output == "json":
         bumps_payload = {
             b.component: {
@@ -324,15 +345,16 @@ def render_bump_result(
             }
             for b in result.bumps
         }
-        console.print_json(
-            data={
-                "schema_version": 1,
-                "bumps": bumps_payload,
-                "dry_run": result.dry_run,
-                "git": _git_summary_to_json(result.git),
-                "changelogs": list(result.changelogs),
-            }
-        )
+        payload = {
+            "schema_version": 1,
+            "bumps": bumps_payload,
+            "dry_run": result.dry_run,
+            "git": _git_summary_to_json(result.git),
+            "changelogs": list(result.changelogs),
+        }
+        if violations:
+            payload["violations"] = [_violation_to_dict(v) for v in violations]
+        console.print_json(data=payload)
         return
 
     verb = "would bump" if result.dry_run else "bumped"

@@ -78,6 +78,17 @@ JSON shape (truncated):
 }
 ```
 
+When an active plugin reports something, the same document carries
+it under two more keys, so stdout stays a single JSON document that
+`jq` and `json.loads` accept:
+
+- `violations` - what [`post_plan`](plugins.md#post_plan) raised, as
+  `{"severity", "message", "plugin", "component", "file", "line"}`
+  objects.
+- `advice` - the [`status_lines`](plugins.md#status_lines) strings.
+
+Each key is present only when it has entries.
+
 Reason kinds: `commit`, `trigger`, `mirror`, `manual`.
 
 ## `explain`
@@ -154,6 +165,11 @@ multicz bump --no-post-bump                    # skip post_bump shell hooks
 multicz bump --output json                     # machine-readable
 multicz bump --summary $GITHUB_STEP_SUMMARY    # markdown summary to file
 ```
+
+With `--output json`, plugin warnings and infos that let the bump
+proceed are embedded in the result under `violations` (present only
+when there are some). A plugin error aborts the bump before any write;
+the only document printed is then `{"violations": [...]}`.
 
 Notable flags:
 
