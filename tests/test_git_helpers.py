@@ -14,6 +14,7 @@ from multicz.commits import git as git_mod
 from multicz.commits.git import (
     GitError,
     commits_in_range,
+    file_at,
     latest_stable_tag,
     latest_tag,
     previous_stable_tag,
@@ -91,3 +92,14 @@ def test_previous_stable_tag_skips_prereleases(repo: Path) -> None:
 def test_previous_tag_with_unparsable_current(repo: Path) -> None:
     _git(repo, "tag", "v1.0.0")
     assert previous_tag(repo, "v", "vgarbage") is None
+
+
+def test_file_at_reads_a_file_as_it_was_at_a_revision(repo: Path) -> None:
+    _git(repo, "tag", "v1.0.0")
+    (repo / "f.txt").write_text("y")
+    _git(repo, "commit", "-q", "-am", "fix: change")
+    assert file_at(repo, "v1.0.0", "f.txt") == "x"
+
+
+def test_file_at_is_none_for_a_file_absent_at_the_revision(repo: Path) -> None:
+    assert file_at(repo, "HEAD", "missing.txt") is None
