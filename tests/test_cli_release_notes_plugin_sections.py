@@ -98,3 +98,10 @@ def test_tag_notes_do_not_repeat_commit_sections(released: Path):
     assert result.exit_code == 0, result.output
     assert result.output.count("### Features") == 1
     assert result.output.count("add the nat") == 1
+
+
+def test_tag_notes_without_a_changelog_at_the_tag_have_no_plugin_section(released: Path):
+    # dev-v0.1.0 was tagged before changelogs/dev.md existed.
+    result = CliRunner().invoke(app, ["release-notes", "--tag", "dev-v0.1.0"])
+    assert result.exit_code == 0, result.output
+    assert "### Upstream" not in result.output
