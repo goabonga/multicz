@@ -124,24 +124,39 @@ def latest_stable_tag(cwd: Path, prefix: str) -> str | None:
     return versioned[-1][1]
 
 
-def commits_since(cwd: Path, since: str | None) -> list[Commit]:
+def commits_since(cwd: Path, since: str | None, *, first_parent: bool = False) -> list[Commit]:
     """List commits between ``since`` (exclusive) and HEAD, in chronological order."""
-    return commits_in_range(cwd, since, "HEAD")
+    return commits_in_range(cwd, since, "HEAD", first_parent=first_parent)
 
 
-def commits_in_range(cwd: Path, since: str | None, end: str = "HEAD") -> list[Commit]:
-    """List commits between ``since`` (exclusive) and ``end`` (inclusive)."""
+def commits_in_range(
+    cwd: Path, since: str | None, end: str = "HEAD", *, first_parent: bool = False
+) -> list[Commit]:
+    """List commits between ``since`` (exclusive) and ``end`` (inclusive).
+
+    By default merge commits are skipped and every commit they bring in
+    is listed. With ``first_parent`` only the first-parent history is
+    walked: the commits a merge brings in are left out and the merge
+    itself is listed like any other commit, with the files it changes
+    against its first parent. A non-merge commit has the same files
+    either way.
+    """
     range_arg = f"{since}..{end}" if since else end
+    walk = ["--first-parent"] if first_parent else ["--no-merges"]
     try:
-        sha_out = _run_git(["rev-list", "--reverse", "--no-merges", range_arg], cwd)
+        sha_out = _run_git(["rev-list", "--reverse", *walk, range_arg], cwd)
     except GitError:
         return []
     shas = [line.strip() for line in sha_out.splitlines() if line.strip()]
+    # Diff a merge against its first parent only (git >= 2.31); plain
+    # diff-tree prints nothing for a merge, and ``-m`` alone would add
+    # the diff against every other parent.
+    diff = ["--diff-merges=first-parent"] if first_parent else []
 
     commits: list[Commit] = []
     for sha in shas:
         message = _run_git(["log", "-1", "--format=%B", sha], cwd).rstrip("\n")
-        files_out = _run_git(["diff-tree", "--no-commit-id", "--name-only", "-r", sha], cwd)
+        files_out = _run_git(["diff-tree", "--no-commit-id", "--name-only", "-r", *diff, sha], cwd)
         files = tuple(line.strip() for line in files_out.splitlines() if line.strip())
         commits.append(parse_commit(sha, message, files))
     return commits
