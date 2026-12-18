@@ -2,6 +2,13 @@
 
 All notable changes to this component are documented here.
 
+## [1.11.0] - 2026-12-18
+
+### Features
+
+- **commits**: list commits along the first-parent history on demand (`f3287ec`)
+- add the first_parent project option (`bc10937`)
+
 ## [1.10.9] - 2026-12-17
 
 ### Fixes
