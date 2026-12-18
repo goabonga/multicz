@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import typer
 
-from ...commits import commits_since, latest_tag, tag_prefix
+from ...commits import latest_tag, project_commits, tag_prefix
 from ...config import ComponentMatcher
 from ...planner import owned_files
 from .. import app, err, presenters
@@ -35,7 +35,7 @@ def changelog(
         since = latest_tag(repo, prefix)
         relevant = [
             c
-            for c in commits_since(repo, since)
+            for c in project_commits(repo, config.project, since)
             if c.is_conventional and owned_files(config, repo, matcher, name, c.files)
         ]
         entries.append(

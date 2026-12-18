@@ -27,6 +27,7 @@ from .git import (
     latest_version,
     previous_stable_tag,
     previous_tag,
+    project_commits,
     tags_pointing_at,
 )
 from .parse import (
@@ -58,6 +59,7 @@ __all__ = [
     "parse_commit",
     "previous_stable_tag",
     "previous_tag",
+    "project_commits",
     "tag_prefix",
     "tags_pointing_at",
     "validate_message",

@@ -43,7 +43,7 @@ def _ctx(repo: Path) -> PluginContext:
             "config": _component(["config/**"], ["root"]),
             "root": _component(["root/**"]),
         },
-        project=SimpleNamespace(release_commit_pattern=r"^chore\(release\)"),
+        project=SimpleNamespace(release_commit_pattern=r"^chore\(release\)", first_parent=False),
         tag_format_for=lambda name: "{component}-v{version}",
         ignored_types_for=lambda name: set(),
     )

@@ -9,7 +9,7 @@ import re
 
 import typer
 
-from ...commits import commits_since, latest_tag, tag_prefix
+from ...commits import latest_tag, project_commits, tag_prefix
 from ...config import ComponentMatcher
 from ...plugins import run_affects
 from .. import app, presenters
@@ -76,7 +76,7 @@ def changed(
             ref = since
         files = [
             f
-            for c in commits_since(repo, ref)
+            for c in project_commits(repo, config.project, ref)
             if not release_re.match(_commit_header(c))
             for f in c.files
         ]

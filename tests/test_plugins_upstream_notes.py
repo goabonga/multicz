@@ -110,12 +110,13 @@ def _config(
     *,
     release_pattern: str = r"^chore\(release\)",
     ignored_types: dict[str, set[str]] | None = None,
+    first_parent: bool = False,
 ) -> SimpleNamespace:
     ignored_types = ignored_types or {}
 
     return SimpleNamespace(
         components=components,
-        project=SimpleNamespace(release_commit_pattern=release_pattern),
+        project=SimpleNamespace(release_commit_pattern=release_pattern, first_parent=first_parent),
         tag_format_for=lambda name: "{component}-v{version}",
         ignored_types_for=lambda name: ignored_types.get(name, set()),
     )
@@ -407,6 +408,31 @@ def test_enrich_changelog_ignores_release_and_ignored_commits(upstream_repo: Pat
     # Only the ``feat(network): ...`` commit survives — ``fix: ...`` is ignored.
     assert len(entries[0].lines) == 1
     assert "feat(network)" in entries[0].lines[0]
+
+
+def test_enrich_changelog_lists_only_the_merge_with_first_parent(upstream_repo: Path):
+    """With ``first_parent`` the upstream section lists the merge that
+    brought commits in, not the merged commits themselves."""
+    _git(upstream_repo, "switch", "-q", "-c", "vendor", "root-v1.2.0")
+    (upstream_repo / "root" / "vendored.tf").write_text("v1\n")
+    _commit(upstream_repo, "feat: vendored feature")
+    _git(upstream_repo, "switch", "-q", "-")
+    _git(upstream_repo, "merge", "-q", "--no-ff", "-m", "fix(root): catch up with vendor", "vendor")
+    _git(upstream_repo, "tag", "root-v1.3.0")
+    plugin = UpstreamNotesPlugin()
+    components = {
+        "config": _component(paths=["config/**"], depends_on=["root"]),
+        "root": _component(paths=["root/**"]),
+    }
+    bumps = {"config": _planned("config", "1.0.0", "1.1.0")}
+
+    [merged] = plugin.enrich_changelog(_ctx(upstream_repo, _config(components), bumps), "config")
+    assert any("vendored feature" in line for line in merged.lines)
+
+    first = _config(components, first_parent=True)
+    [entry] = plugin.enrich_changelog(_ctx(upstream_repo, first, bumps), "config")
+    assert not any("vendored feature" in line for line in entry.lines)
+    assert any(line.startswith("fix(root): catch up with vendor (") for line in entry.lines)
 
 
 # ---------------------------------------------------------------------------

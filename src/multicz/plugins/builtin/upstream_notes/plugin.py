@@ -54,9 +54,9 @@ from typing import TYPE_CHECKING
 from packaging.version import InvalidVersion, Version
 
 from multicz.commits import (
-    commits_in_range,
     latest_stable_tag,
     latest_tag,
+    project_commits,
     tag_prefix,
 )
 from multicz.config import ComponentMatcher
@@ -163,7 +163,7 @@ class UpstreamNotesPlugin(BasePlugin):
             ignored = ctx.config.ignored_types_for(upstream)
             commits = [
                 c
-                for c in commits_in_range(ctx.repo, prev_tag, head_tag)
+                for c in project_commits(ctx.repo, ctx.config.project, prev_tag, head_tag)
                 if c.is_conventional
                 and c.type.lower() not in ignored
                 and not release_re.match(

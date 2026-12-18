@@ -6,17 +6,22 @@
 Resolves the latest tag matching a component's tag prefix, lists the commits
 since that tag (or the entire history if no tag exists), and returns parsed
 :class:`~multicz.commits.parse.Commit` records via :func:`commits_since` and
-:func:`commits_in_range`. All subprocess and filesystem I/O lives here.
+:func:`commits_in_range`; :func:`project_commits` is the entry point that
+honours the project settings. All subprocess and filesystem I/O lives here.
 """
 
 from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from packaging.version import InvalidVersion, Version
 
 from .parse import Commit, parse_commit
+
+if TYPE_CHECKING:
+    from ..config import ProjectSettings
 
 
 class GitError(RuntimeError):
@@ -160,6 +165,18 @@ def commits_in_range(
         files = tuple(line.strip() for line in files_out.splitlines() if line.strip())
         commits.append(parse_commit(sha, message, files))
     return commits
+
+
+def project_commits(
+    cwd: Path, project: ProjectSettings, since: str | None, end: str = "HEAD"
+) -> list[Commit]:
+    """List the commits between ``since`` and ``end`` the way ``project`` asks.
+
+    The one place where the project settings choose how history is
+    walked (``first_parent``): every command and plugin lists commits
+    through it.
+    """
+    return commits_in_range(cwd, since, end, first_parent=project.first_parent)
 
 
 def previous_tag(cwd: Path, prefix: str, current: str) -> str | None:

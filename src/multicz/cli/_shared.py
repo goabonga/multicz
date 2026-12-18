@@ -12,9 +12,9 @@ import typer
 
 from ..changelog import CascadeEntry
 from ..commits import (
-    commits_since,
     latest_stable_tag,
     latest_tag,
+    project_commits,
     tag_prefix,
 )
 from ..config import ComponentMatcher, Config, find_config, load_config
@@ -141,7 +141,7 @@ def _component_relevant_commits(
     ignored = config.ignored_types_for(name)
     return [
         c
-        for c in commits_since(repo, since)
+        for c in project_commits(repo, config.project, since)
         if c.is_conventional
         and not release_re.match(_commit_header(c))
         and c.type.lower() not in ignored

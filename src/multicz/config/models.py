@@ -295,6 +295,12 @@ class ProjectSettings(BaseModel):
     # When unset (default), no root file is written.
     root_changelog: Path | None = None
     unknown_commit_policy: Literal["ignore", "patch", "error"] = "ignore"
+    # Walk only the first-parent history when listing commits: the
+    # commits a merge brings in are left out, and the merge counts as one
+    # commit (its message is parsed, its files are its diff against the
+    # first parent). For repositories that catch up with an upstream
+    # project by merging it.
+    first_parent: bool = False
     sign_commits: bool = False  # gpg-sign release commits (git commit -S)
     sign_tags: bool = False  # gpg-sign tags (git tag -s)
     # Whether ``[components.<name>] post_bump`` shell hooks are allowed

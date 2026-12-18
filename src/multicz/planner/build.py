@@ -27,9 +27,9 @@ from packaging.version import InvalidVersion, Version
 from ..commits import (
     BumpKind,
     bump_kind_for,
-    commits_since,
     latest_tag,
     latest_version,
+    project_commits,
     tag_prefix,
 )
 from ..config import ComponentMatcher, Config
@@ -129,7 +129,7 @@ def _direct_pass(
         else:
             since = since_override
         rules = config.bump_rules_for(name)
-        for commit in commits_since(repo, since):
+        for commit in project_commits(repo, config.project, since):
             # Handle non-conventional commits before anything else.
             if not commit.is_conventional:
                 if unknown_policy == "ignore":
