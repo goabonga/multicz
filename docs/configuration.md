@@ -174,6 +174,28 @@ Default `"ignore"`. How to treat a commit that doesn't match
 | `patch` | the commit produces a `NonConventionalReason` at patch level, visible in plan / explain / JSON |
 | `error` | refuse to plan, list every offending SHA with a remediation hint |
 
+### `first_parent` { #first_parent }
+
+Default `false`. How multicz walks the history when it lists commits.
+
+- `false` - every commit since the tag, merge commits excluded: a
+  merged branch contributes each of its own commits.
+- `true` - only the first-parent history. The commits a merge brings in
+  are left out, and the merge itself is listed like any other commit:
+  its message is parsed as a conventional commit (a non-conventional
+  one, such as `Merge branch …`, follows
+  [`unknown_commit_policy`](#unknown_commit_policy)), and its files are
+  the ones it changes against its first parent, so [`paths`](#paths)
+  attribute it as usual. A non-merge commit is treated the same either
+  way, and a linear history gives the same plan.
+
+The option applies wherever multicz lists commits: `plan`, `bump`,
+`changelog`, `release-notes`, `changed` and the
+[`upstream-notes`](plugins.md#upstream-notes) plugin. Tag lookup and
+[`release_commit_pattern`](#release_commit_pattern) are unchanged.
+Requires git 2.31 or later. See
+[following an upstream project](recipes.md#upstream-merge).
+
 ### `sign_commits` { #sign_commits }
 
 Default `false`. When `true`, the release commit is GPG-signed
@@ -501,6 +523,7 @@ tag_format             = "{component}-v{version}"
 initial_version        = "0.1.0"
 overlap_policy         = "error"
 unknown_commit_policy  = "ignore"
+first_parent           = false
 state_file             = ".multicz/state.json"
 
 [components.api]

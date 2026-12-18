@@ -346,3 +346,45 @@ multicz validate --strict
 doesn't match the current value in the primary `bump_file`. Treat it
 as an error in your pipeline by passing `--strict`. See [optional
 state file](concepts.md#optional-state-file).
+
+## Following an upstream project caught up by merge { #upstream-merge }
+
+A repository that tracks an upstream project, itself on Conventional
+Commits, and catches up by merging the upstream `main` into its own
+branch:
+
+```
+upstream/main  ──●──●──●──●─────────●
+                  \                  \
+develop        ────●──●──●────────────M   fix(upstream): catch up with upstream da51aab
+```
+
+By default multicz lists every commit since the last tag, merges
+excluded, so each catch-up brings hundreds of upstream `feat:` / `fix:`
+commits into the plan: bumps nobody asked for, and changelogs full of
+commits that are not yours. Walk only your own line of history:
+
+```toml
+[project]
+first_parent = true
+```
+
+Each catch-up then counts as one commit, the merge `M`:
+
+- its message decides the bump. Name it as a conventional commit, such
+  as `fix(upstream): catch up with upstream da51aab` for a patch, and it
+  gives one changelog line;
+- its files are what it changes against your branch, so a component is
+  only bumped when the catch-up touches its [`paths`](configuration.md#paths):
+  a merge that leaves `Dockerfile` alone does not bump an image
+  component limited to `Dockerfile`;
+- a default message such as `Merge branch 'main' of …` is not a
+  conventional commit and follows
+  [`unknown_commit_policy`](configuration.md#unknown_commit_policy):
+  skipped by default, a patch with `"patch"`, refused with `"error"`.
+
+The same rule applies to every merge on the branch. If your own pull
+requests land as merge commits, their commits are hidden too and only
+the merge title counts: give merges conventional titles, or squash or
+rebase pull requests so their commits sit on the first-parent line.
+See [`first_parent`](configuration.md#first_parent).
