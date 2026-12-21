@@ -2,6 +2,12 @@
 
 All notable changes to this component are documented here.
 
+## [1.11.1] - 2026-12-21
+
+### Fixes
+
+- **deps**: bump typer from 0.29.3 to 0.29.4 (`35bf823`)
+
 ## [1.11.0] - 2026-12-18
 
 ### Features
