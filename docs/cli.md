@@ -144,6 +144,13 @@ Honors [`overlap_policy`](configuration.md#overlap_policy) the same
 way `plan`/`bump` do: under `"all"`, a file several components claim
 reports every one of them, not just the first-declared.
 
+A component with [`versioned = false`](configuration.md#versioned) has no
+tag to compare with. Without `--since`, it is listed when its files, or
+those of a component it depends on, are not the ones last recorded by
+[`verified record`](#verified), whatever the commits in between. With no
+record, or one that cannot be read, all of them are listed. With
+`--since`, it is listed when these files differ from the merge base.
+
 ## `bump`
 
 Compute and apply the bump plan.
@@ -445,6 +452,39 @@ multicz state --output json
 ```
 
 Exits non-zero if `[project].state_file` is not configured.
+
+## `verified`
+
+The record of which contents passed their checks, for the components with
+[`versioned = false`](configuration.md#versioned).
+
+```bash
+multicz verified record test-api test-web    # they passed at HEAD
+multicz verified record test-api --at <sha>  # they passed at this revision
+multicz verified follow <sha>                # carry the record over releases
+multicz verified show --output json
+```
+
+A fingerprint is a hash of the path, the mode and the contents of every
+file of the component, and of every component it depends on. Two commits
+with the same files have the same one: rebasing, signing again or
+reverting leaves nothing to check again.
+
+The record is a JSON file in a commit that only the ref
+`refs/multicz/verified` points to. It adds no tag, no branch and no file to the
+working tree. multicz never uses the network: fetch and push the ref
+yourself, see the [recipe](recipes.md#verified-checks). A push is refused
+when somebody else pushed meanwhile: fetch, record and push again.
+
+`follow` is for the commit made by `bump`: it rewrites version numbers,
+which changes the fingerprints with nothing new to check. What was
+verified at the given revision becomes verified at `HEAD`. When a commit
+between the two does not match
+[`release_commit_pattern`](configuration.md#release_commit_pattern), it
+records nothing and exits with 3. It trusts the message of a commit: only
+use it where nobody else can write such commits.
+
+`record` and `follow` print the names whose entry changed.
 
 ## `validate`
 

@@ -95,6 +95,54 @@ jobs:
 `fetch-depth: 0` is required so `--since origin/main` can resolve the
 merge base.
 
+## Only check what was not verified yet { #verified-checks }
+
+A tag says what was released, not what was tested: after a `chore:`, a
+failure or a rebase, comparing with a tag or a branch tests too much.
+Declare what is tested as components with
+[`versioned = false`](configuration.md#versioned), and record what passes:
+
+```yaml
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      changed: ${{ steps.c.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install multicz
+      # The ref does not exist the first time: everything is tested.
+      - run: git fetch origin '+refs/multicz/verified:refs/multicz/verified' || true
+      - id: c
+        run: |
+          echo "list=$(multicz changed --output json \
+            | jq -c '[.changed[] | select(startswith("test-"))]')" >> $GITHUB_OUTPUT
+
+  # test: a matrix over needs.detect.outputs.changed, as above
+
+  record:
+    needs: [detect, test]
+    if: github.ref == 'refs/heads/main' && needs.detect.outputs.changed != '[]'
+    concurrency: verified
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install multicz
+      - env:
+          NAMES: ${{ join(fromJson(needs.detect.outputs.changed), ' ') }}
+        run: |
+          git fetch origin '+refs/multicz/verified:refs/multicz/verified' || true
+          multicz verified record $NAMES
+          git push origin refs/multicz/verified
+```
+
+Without `--since`, a clone of depth 1 is enough. Only record on a branch
+that nobody can push untested commits to: whoever writes the record
+decides what is not tested. Keep a scheduled run of everything as well, since
+a fingerprint knows nothing of what changes outside the repository.
+
 ## One-shot CI release { #ci-release }
 
 ```yaml

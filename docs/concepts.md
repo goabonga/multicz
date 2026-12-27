@@ -276,6 +276,27 @@ paths = ["src/**", "pyproject.toml"]
 paths = ["src/**", "workers/**"]
 ```
 
+## Checked components { #checked-components }
+
+A tag answers "what was released?". CI often asks something else: "what
+was not tested yet?". A component declared with
+[`versioned = false`](configuration.md#versioned) is there for that
+question. It names what a check covers, usually sources and their tests,
+and has no version.
+
+| | Versioned component | `versioned = false` |
+|---|---|---|
+| `changed` compares with | its last tag | the contents that last passed |
+| Moves on | a bump | `multicz verified record` |
+| After a `chore:` commit | changed until the next bump | changed until it passes |
+| In `plan`, `bump`, changelogs | yes | never |
+| May share files | see the overlap policy | always |
+
+The two kinds live side by side: a file of `roles/ssh/` can belong to the
+versioned `collection` and to the checked `test-ssh`. See
+[`verified`](cli.md#verified) for the record and the
+[recipe](recipes.md#verified-checks) for a workflow.
+
 ## Version schemes
 
 Pre-release versions render differently across ecosystems:
