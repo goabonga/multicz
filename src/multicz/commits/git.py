@@ -28,11 +28,12 @@ class GitError(RuntimeError):
     """Raised when a git invocation fails."""
 
 
-def _run_git(args: list[str], cwd: Path) -> str:
+def _run_git(args: list[str], cwd: Path, *, stdin: str | None = None) -> str:
     try:
         result = subprocess.run(
             ["git", *args],
             cwd=cwd,
+            input=stdin,
             check=True,
             capture_output=True,
             text=True,
