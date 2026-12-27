@@ -87,7 +87,7 @@ def config_cmd(
     data = config.model_dump(mode="json")
 
     if component is not None:
-        if component not in config.components:
+        if component not in data["components"]:
             err.print(f"[red]unknown component:[/] {component}")
             raise typer.Exit(code=1)
         data = {
