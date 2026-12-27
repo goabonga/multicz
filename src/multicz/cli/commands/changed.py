@@ -9,10 +9,11 @@ import re
 
 import typer
 
-from ...commits import latest_tag, project_commits, tag_prefix
+from ...commits import GitError, latest_tag, project_commits, tag_prefix
 from ...config import ComponentMatcher
 from ...plugins import run_affects
-from .. import app, presenters
+from ...verified import RecordError, changed_between, unverified
+from .. import app, err, presenters
 from .._shared import _commit_header, _load
 from ..results import ChangedReport
 
@@ -24,7 +25,8 @@ def changed(
         "--since",
         help="Reference to compare against (e.g. origin/main, HEAD~5). "
         "When omitted, each component is compared against its own "
-        "last tag - same window as the planner uses for bumps.",
+        "last tag - same window as the planner uses for bumps - or, with "
+        "versioned = false, against its last verified contents.",
     ),
     output: str = typer.Option(
         "text",
@@ -61,6 +63,10 @@ def changed(
     Release commits matching ``project.release_commit_pattern`` are
     filtered out so a previous ``multicz bump --commit`` doesn't keep
     flagging components as changed forever.
+
+    A component declared with ``versioned = false`` has no tag. It is
+    listed when its files, or those of a component it depends on, are not
+    the ones recorded by ``multicz verified record``.
     """
     repo, config = _load()
     matcher = ComponentMatcher(config.components)
@@ -97,7 +103,19 @@ def changed(
     # themselves don't appear in the diff, so chart-api would otherwise
     # stay in ``unchanged`` even though it WILL bump at release time.
     changed_list = _propagate_cascades(config, matcher, direct_changed)
-    unchanged_list = [n for n in config.components if n not in set(changed_list)]
+    # A fingerprint already covers what the component depends on.
+    try:
+        moved = unverified(repo, config) if since is None else changed_between(repo, config, since)
+    except RecordError as exc:
+        # Checking too much is safe, checking nothing is not.
+        err.print(f"[yellow]warning:[/] {exc}; nothing counts as verified", highlight=False)
+        moved = set(config.checked)
+    except GitError as exc:
+        err.print(f"[red]error:[/] {exc}", highlight=False)
+        raise typer.Exit(code=1) from exc
+    changed_list += [name for name in config.checked if name in moved]
+    names = [*config.components, *config.checked]
+    unchanged_list = [n for n in names if n not in set(changed_list)]
 
     presenters.render_changed(
         ChangedReport(

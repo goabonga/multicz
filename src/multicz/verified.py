@@ -97,6 +97,23 @@ def load_record(repo: Path) -> dict[str, str]:
         raise RecordError(f"{RECORD_REF} is not a record of multicz: {exc}") from exc
 
 
+def unverified(repo: Path, config: Config) -> set[str]:
+    """The checked components whose contents at HEAD are not the last verified ones."""
+    if not config.checked:
+        return set()
+    record = load_record(repo)
+    return {name for name, value in fingerprints(repo, config).items() if record.get(name) != value}
+
+
+def changed_between(repo: Path, config: Config, since: str) -> set[str]:
+    """The checked components that differ from where HEAD left ``since``."""
+    if not config.checked:
+        return set()
+    base = _run_git(["merge-base", since, "HEAD"], repo).strip()
+    before = fingerprints(repo, config, base)
+    return {name for name, value in fingerprints(repo, config).items() if before[name] != value}
+
+
 def record(repo: Path, config: Config, names: Iterable[str], rev: str = "HEAD") -> list[str]:
     """Record that ``names`` were verified with their contents at ``rev``.
 
