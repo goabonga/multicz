@@ -2,6 +2,14 @@
 
 All notable changes to this component are documented here.
 
+## [1.12.0] - 2026-12-27
+
+### Features
+
+- **config**: declare components without a version (`0daed5a`)
+- **cli**: record which contents passed their checks (`eedb37f`)
+- **cli**: list the components with contents not verified yet (`1884b3a`)
+
 ## [1.11.1] - 2026-12-21
 
 ### Fixes
