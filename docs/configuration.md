@@ -246,6 +246,30 @@ Required, non-empty. Gitignore-style globs of files this component owns.
 
 Default `[]`. Globs subtracted from `paths`.
 
+### `versioned` { #versioned }
+
+Default `true`. With `false`, the component has something to check, such
+as a test suite, and nothing to release: no version, no tag, no
+changelog, no bump. `changed` lists it when its contents are not the ones
+that last passed, as recorded by
+[`multicz verified`](cli.md#verified).
+
+```toml
+[components.test-api]
+versioned = false
+paths = ["api/**", "tests/api/**"]
+exclude_paths = ["**/*.md"]
+depends_on = ["test-shared"]
+```
+
+- Only `paths`, `exclude_paths` and `depends_on` go with it. Any other key
+  is an error.
+- It may share files with other components, whatever the
+  [`overlap_policy`](#overlap_policy), and never takes a file from the
+  versioned component that owns it.
+- `depends_on` names components of either kind, and may hold cycles. A
+  component that has a version cannot depend on one that has none.
+
 ### `bump_files` { #bump_files }
 
 Default `[]`. List of `{ file = "...", key = "..." }` pointing at the
