@@ -145,6 +145,8 @@ Writer = Annotated[
 class Component(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # ``false`` declares a :class:`CheckedComponent` instead.
+    versioned: Literal[True] = True
     paths: list[str] = Field(min_length=1)
     exclude_paths: list[str] = Field(default_factory=list)
     bump_files: list[FileKey] = Field(default_factory=list)
@@ -226,6 +228,37 @@ class Component(BaseModel):
                     "notation."
                 )
         return self
+
+
+class CheckedComponent(BaseModel):
+    """A component declared with ``versioned = false``.
+
+    It has something to check (a test suite, a scan) but nothing to
+    release: no version, no tag, no changelog. ``multicz changed``
+    compares its fingerprint with the last verified one, see
+    :mod:`multicz.verified`. A file may belong to any number of checked
+    components on top of the versioned one that owns it, whatever the
+    ``overlap_policy``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    versioned: Literal[False]
+    paths: list[str] = Field(min_length=1)
+    exclude_paths: list[str] = Field(default_factory=list)
+    # Components, versioned or not, whose files are part of the
+    # fingerprint. Unlike between versioned components, a cycle is fine.
+    depends_on: list[str] = Field(default_factory=list)
+
+    @field_validator("paths", "exclude_paths")
+    @classmethod
+    def _strip_globs(cls, value: list[str]) -> list[str]:
+        return [v.strip() for v in value if v.strip()]
+
+
+def is_checked(body: Any) -> bool:
+    """Whether a raw component table declares a :class:`CheckedComponent`."""
+    return isinstance(body, dict) and body.get("versioned") is False
 
 
 class ChangelogSection(BaseModel):
@@ -369,6 +402,10 @@ class Config(BaseModel):
     # where its components came from.
     component: ComponentSources = Field(default_factory=ComponentSources)
     components: dict[str, Component]
+    # The ``[components.<name>]`` tables with ``versioned = false``. Kept
+    # apart so that nothing about versions, tags or changelogs, which all
+    # reads ``components``, ever sees them.
+    checked: dict[str, CheckedComponent] = Field(default_factory=dict)
     # Free-form sub-tables consumed by installed plugins. multicz itself
     # never validates the inner shape — each plugin is responsible for
     # parsing its own ``plugins[<plugin-name>]`` slice. Allows
@@ -386,17 +423,20 @@ class Config(BaseModel):
 
     @model_serializer(mode="wrap")
     def _omit_unused_component_table(self, handler: SerializerFunctionWrapHandler) -> Any:
-        """Keep the dump of a config without ``[[component.path]]`` unchanged."""
+        """Dump the config the way it is written: no ``component`` table when
+        it is unused, and every component under ``components``."""
         data = handler(self)
+        data["components"].update(data.pop("checked"))
         if not self.component.path:
             data.pop("component", None)
         return data
 
     @model_validator(mode="before")
     @classmethod
-    def _accept_components_array(cls, data: Any) -> Any:
+    def _normalise_components(cls, data: Any) -> Any:
         """Normalise the array-of-tables form ``[[components]]`` into the
-        dict-of-tables form internally used by the rest of the code.
+        dict-of-tables form internally used by the rest of the code, and
+        move the ``versioned = false`` tables to :attr:`checked`.
 
         Both these snippets parse to the same :class:`Config`::
 
@@ -409,21 +449,26 @@ class Config(BaseModel):
         """
         if not isinstance(data, dict):
             return data
+        if "checked" in data:
+            raise ValueError("unknown table 'checked': use versioned = false on the component")
         raw = data.get("components")
-        if not isinstance(raw, list):
-            return data
-        return {**data, "components": components_table(raw)}
+        if isinstance(raw, list):
+            raw = components_table(raw)
+        if isinstance(raw, dict):
+            checked = {name: body for name, body in raw.items() if is_checked(body)}
+            versioned = {name: body for name, body in raw.items() if name not in checked}
+            data = {**data, "components": versioned, "checked": checked}
+        return data
 
-    @field_validator("components")
-    @classmethod
-    def _non_empty(cls, value: dict[str, Component]) -> dict[str, Component]:
-        if not value:
+    @model_validator(mode="after")
+    def _non_empty(self) -> Config:
+        if not self.components and not self.checked:
             raise ValueError("at least one component must be declared")
-        return value
+        return self
 
-    @field_validator("components")
+    @field_validator("components", "checked")
     @classmethod
-    def _validate_names(cls, value: dict[str, Component]) -> dict[str, Component]:
+    def _validate_names(cls, value: dict[str, Any]) -> dict[str, Any]:
         for name in value:
             if len(name) > COMPONENT_NAME_MAX_LEN:
                 raise ValueError(
@@ -447,7 +492,20 @@ class Config(BaseModel):
     def validate_references(self) -> None:
         """Cross-component validation: triggers and tag-prefix uniqueness."""
         names = set(self.components)
+        for name, checked in self.checked.items():
+            unknown = set(checked.depends_on) - names - set(self.checked)
+            if unknown:
+                raise ValueError(
+                    f"component {name!r} depends on unknown component(s): "
+                    f"{', '.join(sorted(unknown))}"
+                )
         for name, comp in self.components.items():
+            unversioned = set(comp.depends_on) & set(self.checked)
+            if unversioned:
+                raise ValueError(
+                    f"component {name!r} has a version and cannot depend on "
+                    f"component(s) without one: {', '.join(sorted(unversioned))}"
+                )
             unknown = set(comp.depends_on) - names
             if unknown:
                 raise ValueError(

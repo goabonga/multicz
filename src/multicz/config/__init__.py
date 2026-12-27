@@ -11,6 +11,7 @@ from .includes import COMPONENT_FILENAME, resolve_includes
 from .models import (
     Artifact,
     ChangelogSection,
+    CheckedComponent,
     Component,
     Config,
     DebianChangelogWriter,
@@ -37,6 +38,7 @@ __all__ = [
     "CONFIG_SOURCES",
     "Artifact",
     "ChangelogSection",
+    "CheckedComponent",
     "Component",
     "ComponentMatcher",
     "Config",

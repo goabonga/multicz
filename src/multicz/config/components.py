@@ -12,15 +12,15 @@ broad pattern like ``"**"``.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 import pathspec
 
-from .models import Component
+from .models import CheckedComponent, Component
 
 
 class ComponentMatcher:
-    def __init__(self, components: dict[str, Component]) -> None:
+    def __init__(self, components: Mapping[str, Component | CheckedComponent]) -> None:
         self._order: list[str] = list(components)
         self._include: dict[str, pathspec.PathSpec] = {}
         self._exclude: dict[str, pathspec.PathSpec] = {}

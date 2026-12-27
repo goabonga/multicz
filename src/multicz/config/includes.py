@@ -42,7 +42,13 @@ from typing import Any
 import tomlkit
 from pydantic import ValidationError
 
-from .models import Component, ComponentSources, components_table
+from .models import (
+    CheckedComponent,
+    Component,
+    ComponentSources,
+    components_table,
+    is_checked,
+)
 
 COMPONENT_FILENAME = "multicz.component.toml"
 
@@ -197,7 +203,7 @@ def _merge_plugins(
 def _check_component(name: str, body: dict[str, Any], rel: str) -> None:
     """Validate on its own so the error names the file it came from."""
     try:
-        Component.model_validate(body)
+        (CheckedComponent if is_checked(body) else Component).model_validate(body)
     except ValidationError as exc:
         details = "; ".join(
             f"{' -> '.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
