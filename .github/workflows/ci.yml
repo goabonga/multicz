@@ -207,7 +207,12 @@ jobs:
         run: uv export --frozen --all-groups --no-emit-project --no-hashes --output-file requirements.txt
 
       - name: Run pip-audit
-        run: uvx pip-audit -r requirements.txt --no-deps --disable-pip --format json --output audit.json
+        # Mirrors osv-scanner.toml, which holds the justification and the
+        # review date of each ignored advisory; remove both together.
+        run: >-
+          uvx pip-audit -r requirements.txt --no-deps --disable-pip
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
+          --format json --output audit.json
 
       - name: Summarize pip-audit
         if: ${{ !cancelled() }}

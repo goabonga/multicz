@@ -6,6 +6,12 @@
 # `ignoreUntil` review date so the suppression is revisited, not
 # forgotten.
 #
-# Currently empty: the list is the exception, not the norm. Prefer
-# upgrading the dependency; add an `[[IgnoredVulns]]` block only when
-# there is genuinely nothing to upgrade to.
+# The list is the exception, not the norm. Prefer upgrading the
+# dependency; add an `[[IgnoredVulns]]` block only when there is
+# genuinely nothing to upgrade to. pip-audit does not read this file:
+# mirror each entry in the `pip-audit` job of .github/workflows/ci.yml.
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-02-01
+reason = "No fixed pillow release yet (13.0.0 is the latest). Only the ImageMath divide and modulo operators are affected; pillow is only used by scripts/generate_favicon.py, which never calls ImageMath and reads the repository's own SVG."
