@@ -66,6 +66,7 @@ from .commands import (  # noqa: E402, F401
     state,
     status,
     validate,
+    verified,
 )
 
 if __name__ == "__main__":  # pragma: no cover

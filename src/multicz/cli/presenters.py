@@ -454,6 +454,31 @@ def render_changed(report: ChangedReport, *, output: str) -> None:
         print(name)
 
 
+# ============ verified ============
+
+
+def render_verified_changes(names: list[str]) -> None:
+    """Render what ``multicz verified record`` and ``follow`` recorded."""
+    for name in names:
+        print(name)
+
+
+def render_verified(current: dict[str, str], known: dict[str, str], *, output: str) -> None:
+    """Render the output of ``multicz verified show``."""
+    if output == "json":
+        console.print_json(
+            data={
+                name: {"fingerprint": value, "verified": known.get(name) == value}
+                for name, value in current.items()
+            }
+        )
+        return
+
+    for name, value in current.items():
+        mark = "verified" if known.get(name) == value else "not verified"
+        print(f"{name}  {value[:12]}  {mark}")
+
+
 # ============ explain ============
 
 
