@@ -2,6 +2,13 @@
 
 All notable changes to this component are documented here.
 
+## [1.13.1] - 2026-12-28
+
+### Fixes
+
+- **cli**: quote the labels of the mermaid graph (`a221a67`)
+- **cli**: keep the backslashes in the dot graph (`7d17141`)
+
 ## [1.13.0] - 2026-12-28
 
 ### Features
