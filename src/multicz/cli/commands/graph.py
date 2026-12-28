@@ -11,7 +11,11 @@ Two kinds of edges contribute:
   ``depends_on = ["A"]``.
 
 Both are *cascade* edges directed upstream → downstream: bumping the
-upstream may bump the downstream. Three output formats:
+upstream may bump the downstream. The ``artifacts`` a component declares
+are drawn next to it as its products: they are not a step of the cascade,
+since nothing says which one a downstream component uses.
+
+Three output formats:
 
 * ``tree`` (default) - ASCII tree, one root per component with no
   incoming cascade edge. Components with multiple upstreams appear
@@ -24,6 +28,7 @@ upstream may bump the downstream. Three output formats:
 from __future__ import annotations
 
 import typer
+from rich.markup import escape
 from rich.tree import Tree
 
 from ...config import ComponentMatcher
@@ -57,13 +62,28 @@ def _build_edges(config) -> list[tuple[str, str, str]]:
     return edges
 
 
+def _build_artifacts(config) -> dict[str, list[tuple[str, str]]]:
+    """Declared artifacts per component, as ``(ref, type)`` pairs.
+
+    ``{version}`` is left as is: the graph describes the configuration,
+    not a given release.
+    """
+    artifacts: dict[str, list[tuple[str, str]]] = {}
+    for name, comp in config.components.items():
+        for artifact in comp.artifacts:
+            rendered = artifact.render(component=name, version="{version}")
+            artifacts.setdefault(name, []).append((rendered["ref"], rendered["type"]))
+    return artifacts
+
+
 def _walk_tree(
     parent: Tree,
     node: str,
     children: dict[str, list[tuple[str, str]]],
+    artifacts: dict[str, list[tuple[str, str]]],
     path: frozenset[str],
 ) -> None:
-    """Recursively attach children of ``node`` to ``parent``.
+    """Recursively attach artifacts and children of ``node`` to ``parent``.
 
     ``path`` is the set of nodes on the current branch; if we'd revisit
     one we annotate a cycle marker and stop. The set is scoped to the
@@ -73,12 +93,14 @@ def _walk_tree(
         parent.add(f"[red]↻ cycle back to {node}[/]")
         return
     branch_path = path | {node}
+    for ref, kind in artifacts.get(node, []):
+        parent.add(f"{escape(ref)} [dim]({escape(kind)})[/]", highlight=False)
     for child, label in children.get(node, []):
         sub = parent.add(f"[bold cyan]{child}[/] [dim]({label})[/]")
-        _walk_tree(sub, child, children, branch_path)
+        _walk_tree(sub, child, children, artifacts, branch_path)
 
 
-def _render_tree(config, edges, *, root: str | None) -> None:
+def _render_tree(config, edges, artifacts, *, root: str | None) -> None:
     children: dict[str, list[tuple[str, str]]] = {}
     parents: dict[str, list[str]] = {}
     for u, d, label in edges:
@@ -102,11 +124,11 @@ def _render_tree(config, edges, *, root: str | None) -> None:
         if i > 0:
             console.print()
         tree = Tree(f"[bold green]{name}[/]")
-        _walk_tree(tree, name, children, frozenset())
+        _walk_tree(tree, name, children, artifacts, frozenset())
         console.print(tree)
 
 
-def _render_mermaid(config, edges, *, root: str | None) -> None:
+def _render_mermaid(config, edges, artifacts, *, root: str | None) -> None:
     if root is not None:
         keep = _reachable(root, edges)
         edges = [(u, d, lbl) for u, d, lbl in edges if u in keep and d in keep]
@@ -119,9 +141,17 @@ def _render_mermaid(config, edges, *, root: str | None) -> None:
         # Mermaid edge labels can't contain `|`; escape just in case.
         clean = label.replace("|", "\\|")
         print(f"  {u} -->|{clean}| {d}")
+    for name, declared in artifacts.items():
+        if root is not None and name not in _reachable(root, edges):
+            continue
+        for i, (ref, kind) in enumerate(declared):
+            clean_ref = ref.replace('"', "#quot;")
+            clean_kind = kind.replace("|", "\\|")
+            print(f'  {name}__artifact{i}(["{clean_ref}"])')
+            print(f"  {name} -.->|{clean_kind}| {name}__artifact{i}")
 
 
-def _render_dot(config, edges, *, root: str | None) -> None:
+def _render_dot(config, edges, artifacts, *, root: str | None) -> None:
     if root is not None:
         keep = _reachable(root, edges)
         edges = [(u, d, lbl) for u, d, lbl in edges if u in keep and d in keep]
@@ -137,6 +167,14 @@ def _render_dot(config, edges, *, root: str | None) -> None:
     for u, d, label in edges:
         clean = label.replace('"', '\\"')
         print(f'  "{u}" -> "{d}" [label="{clean}"];')
+    for name, declared in artifacts.items():
+        if name not in keep:
+            continue
+        for i, (ref, kind) in enumerate(declared):
+            clean_ref = ref.replace('"', '\\"')
+            clean_kind = kind.replace('"', '\\"')
+            print(f'  "{name}__artifact{i}" [label="{clean_ref}", shape=note, style=""];')
+            print(f'  "{name}" -> "{name}__artifact{i}" [label="{clean_kind}", style=dashed];')
     print("}")
 
 
@@ -176,6 +214,7 @@ def graph_cmd(
     Edges are directed upstream → downstream and come from two sources:
     ``mirrors`` (file-based) and ``depends_on`` (name-based). Both are
     propagation edges - bumping the upstream may bump the downstream.
+    The artifacts a component declares are shown next to it.
 
     Examples:
 
@@ -195,10 +234,11 @@ def graph_cmd(
         raise typer.Exit(code=1)
 
     edges = _build_edges(config)
+    artifacts = _build_artifacts(config)
 
     if output == "tree":
-        _render_tree(config, edges, root=component)
+        _render_tree(config, edges, artifacts, root=component)
     elif output == "mermaid":
-        _render_mermaid(config, edges, root=component)
+        _render_mermaid(config, edges, artifacts, root=component)
     elif output == "dot":
-        _render_dot(config, edges, root=component)
+        _render_dot(config, edges, artifacts, root=component)

@@ -25,9 +25,17 @@ paths = ["web/**"]
 depends_on = ["api"]
 bump_files = [{ file = "web/v.toml", key = "version" }]
 
+[[components.web.artifacts]]
+type = "docker"
+ref = "ghcr.io/x/{component}:{version}"
+
 [components.docs]
 paths = ["docs/**"]
 bump_files = [{ file = "docs/v.toml", key = "version" }]
+
+[[components.docs.artifacts]]
+type = "github-pages"
+ref = "docs-{version}"
 """
 
 
@@ -75,6 +83,35 @@ def test_dot_restricted_to_a_component(repo: Path):
     assert '"docs"' not in result.output
 
 
+def test_tree_shows_artifacts_under_their_component(repo: Path):
+    result = CliRunner().invoke(app, ["graph", "-c", "api"])
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines() == [
+        "api",
+        "└── web (depends_on)",
+        "    └── ghcr.io/x/web:{version} (docker)",
+    ]
+
+
+def test_mermaid_draws_artifacts_apart_from_the_cascade(repo: Path):
+    result = CliRunner().invoke(app, ["graph", "-o", "mermaid", "-c", "api"])
+    assert result.exit_code == 0, result.output
+    assert '  web__artifact0(["ghcr.io/x/web:{version}"])' in result.output
+    assert "  web -.->|docker| web__artifact0" in result.output
+    assert "docs__artifact0" not in result.output
+
+
+def test_dot_draws_artifacts_apart_from_the_cascade(repo: Path):
+    result = CliRunner().invoke(app, ["graph", "-o", "dot", "-c", "api"])
+    assert result.exit_code == 0, result.output
+    assert (
+        '  "web__artifact0" [label="ghcr.io/x/web:{version}", shape=note, style=""];'
+        in result.output
+    )
+    assert '  "web" -> "web__artifact0" [label="docker", style=dashed];' in result.output
+    assert "docs__artifact0" not in result.output
+
+
 def test_unknown_output_format(repo: Path):
     result = CliRunner().invoke(app, ["graph", "-o", "svg"])
     assert result.exit_code == 1
@@ -92,7 +129,7 @@ def test_walk_tree_marks_cycles():
 
     tree = Tree("a")
     children = {"a": [("b", "depends_on")], "b": [("a", "depends_on")]}
-    _walk_tree(tree, "a", children, frozenset())
+    _walk_tree(tree, "a", children, {}, frozenset())
     b_node = tree.children[0]
     a_again = b_node.children[0]
     assert "cycle back to a" in str(a_again.children[0].label)
@@ -101,7 +138,7 @@ def test_walk_tree_marks_cycles():
 def test_render_tree_pure_cycle_falls_back_to_all_components(capsys: pytest.CaptureFixture[str]):
     config = SimpleNamespace(components={"a": object(), "b": object()})
     edges = [("a", "b", "depends_on"), ("b", "a", "depends_on")]
-    _render_tree(config, edges, root=None)
+    _render_tree(config, edges, {}, root=None)
     out = capsys.readouterr().out
     assert "cycle back to" in out
 
