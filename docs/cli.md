@@ -299,6 +299,11 @@ directed upstream → downstream:
 - **depends_on** (name-based): B declares `depends_on = ["A"]`. Pure
   logical edge, no file written.
 
+The [`artifacts`](configuration.md#artifacts) a component declares are
+shown next to it, with `{version}` left as is. They are what the component
+publishes, not a step of the cascade: multicz does not know which artifact
+a downstream component uses.
+
 ```bash
 multicz graph                          # ASCII tree, all roots
 multicz graph -c api                   # downstream cascade from api
@@ -318,6 +323,15 @@ web
     └── chart (mirror charts/myapp/Chart.yaml:regex:- name: …)
 ```
 
+With declared artifacts, an API and its chart render as:
+
+```
+api
+├── ghcr.io/foo/api:{version} (docker)
+└── chart (mirror charts/myapp/Chart.yaml:appVersion)
+    └── oci://ghcr.io/foo/chart:{version} (helm)
+```
+
 Each tree root is a component with no incoming cascade edge. A DAG
 sink reached from multiple roots (here: `chart`) is rendered under
 *each* parent - the ASCII tree flattens the DAG by duplication so the
@@ -331,9 +345,11 @@ Notable flags:
   pass, blank line between.
 - `--output mermaid` - `graph LR` block ready for Markdown / GitHub
   PR descriptions / MkDocs. Edge labels are the same as the tree
-  view (`mirror <file>:<key>` or `depends_on`).
+  view (`mirror <file>:<key>` or `depends_on`). Artifacts are rounded
+  nodes with a dotted edge labelled by their type.
 - `--output dot` - Graphviz DOT for offline rendering. Pipe into
-  `dot -Tsvg > graph.svg` or `dot -Tpng`.
+  `dot -Tsvg > graph.svg` or `dot -Tpng`. Artifacts are note-shaped
+  nodes with a dashed edge.
 - `-c <name>` filters to the *downstream* cascade rooted at `name`,
   for any of the three formats. Useful when scoping a review to a
   single component's blast radius.
