@@ -13,7 +13,7 @@ import pytest
 from typer.testing import CliRunner
 
 from multicz.cli import app
-from multicz.cli.commands.graph import _reachable, _render_tree, _walk_tree
+from multicz.cli.commands.graph import _mermaid_text, _reachable, _render_tree, _walk_tree
 
 CONFIG = """
 [components.api]
@@ -72,8 +72,21 @@ def test_tree_with_several_roots(repo: Path):
 def test_mermaid_restricted_to_a_component(repo: Path):
     result = CliRunner().invoke(app, ["graph", "-o", "mermaid", "-c", "api"])
     assert result.exit_code == 0, result.output
-    assert "  api -->|depends_on| web" in result.output
+    assert '  api -->|"depends_on"| web' in result.output
     assert "  docs" not in result.output
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (r"mirror r.yml:regex:v:\s*c-v(\S+)", r'"mirror r.yml:regex:v:\s*c-v(\S+)"'),
+        ("a|b[c]{d}", '"a|b[c]{d}"'),
+        ('(?P<v>"x")#1&', '"(?P#lt;v#gt;#quot;x#quot;)#35;1#amp;"'),
+        (r"a\nb", '"a#92;nb"'),
+    ],
+)
+def test_mermaid_labels_are_quoted(text: str, expected: str):
+    assert _mermaid_text(text) == expected
 
 
 def test_dot_restricted_to_a_component(repo: Path):
@@ -97,7 +110,7 @@ def test_mermaid_draws_artifacts_apart_from_the_cascade(repo: Path):
     result = CliRunner().invoke(app, ["graph", "-o", "mermaid", "-c", "api"])
     assert result.exit_code == 0, result.output
     assert '  web__artifact0(["ghcr.io/x/web:{version}"])' in result.output
-    assert "  web -.->|docker| web__artifact0" in result.output
+    assert '  web -.->|"docker"| web__artifact0' in result.output
     assert "docs__artifact0" not in result.output
 
 

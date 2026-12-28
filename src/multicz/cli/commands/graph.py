@@ -128,6 +128,25 @@ def _render_tree(config, edges, artifacts, *, root: str | None) -> None:
         console.print(tree)
 
 
+def _mermaid_text(text: str) -> str:
+    """Quote ``text`` for a Mermaid label.
+
+    Unquoted, the brackets, parentheses and pipes of a mirror's regex key
+    are read as syntax. Inside quotes, only the characters of entity codes
+    and HTML tags, and a literal ``\\n``, still need escaping.
+    """
+    for char, entity in (
+        ("#", "#35;"),
+        ("&", "#amp;"),
+        ('"', "#quot;"),
+        ("<", "#lt;"),
+        (">", "#gt;"),
+        ("\\n", "#92;n"),
+    ):
+        text = text.replace(char, entity)
+    return f'"{text}"'
+
+
 def _render_mermaid(config, edges, artifacts, *, root: str | None) -> None:
     if root is not None:
         keep = _reachable(root, edges)
@@ -138,17 +157,13 @@ def _render_mermaid(config, edges, artifacts, *, root: str | None) -> None:
         if root is None or name in _reachable(root, edges) or name == root:
             print(f"  {name}")
     for u, d, label in edges:
-        # Mermaid edge labels can't contain `|`; escape just in case.
-        clean = label.replace("|", "\\|")
-        print(f"  {u} -->|{clean}| {d}")
+        print(f"  {u} -->|{_mermaid_text(label)}| {d}")
     for name, declared in artifacts.items():
         if root is not None and name not in _reachable(root, edges):
             continue
         for i, (ref, kind) in enumerate(declared):
-            clean_ref = ref.replace('"', "#quot;")
-            clean_kind = kind.replace("|", "\\|")
-            print(f'  {name}__artifact{i}(["{clean_ref}"])')
-            print(f"  {name} -.->|{clean_kind}| {name}__artifact{i}")
+            print(f"  {name}__artifact{i}([{_mermaid_text(ref)}])")
+            print(f"  {name} -.->|{_mermaid_text(kind)}| {name}__artifact{i}")
 
 
 def _render_dot(config, edges, artifacts, *, root: str | None) -> None:
