@@ -2,6 +2,12 @@
 
 All notable changes to this component are documented here.
 
+## [1.13.0] - 2026-12-28
+
+### Features
+
+- **cli**: show the declared artifacts in the graph (`9bfa07e`)
+
 ## [1.12.1] - 2026-12-28
 
 ### Fixes
