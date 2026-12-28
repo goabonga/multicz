@@ -166,6 +166,12 @@ def _render_mermaid(config, edges, artifacts, *, root: str | None) -> None:
             print(f"  {name} -.->|{_mermaid_text(kind)}| {name}__artifact{i}")
 
 
+def _dot_text(text: str) -> str:
+    """Quote ``text`` for a DOT label, where ``\\`` starts an escape sequence."""
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
 def _render_dot(config, edges, artifacts, *, root: str | None) -> None:
     if root is not None:
         keep = _reachable(root, edges)
@@ -180,16 +186,13 @@ def _render_dot(config, edges, artifacts, *, root: str | None) -> None:
         if name in keep or root is None:
             print(f'  "{name}";')
     for u, d, label in edges:
-        clean = label.replace('"', '\\"')
-        print(f'  "{u}" -> "{d}" [label="{clean}"];')
+        print(f'  "{u}" -> "{d}" [label={_dot_text(label)}];')
     for name, declared in artifacts.items():
         if name not in keep:
             continue
         for i, (ref, kind) in enumerate(declared):
-            clean_ref = ref.replace('"', '\\"')
-            clean_kind = kind.replace('"', '\\"')
-            print(f'  "{name}__artifact{i}" [label="{clean_ref}", shape=note, style=""];')
-            print(f'  "{name}" -> "{name}__artifact{i}" [label="{clean_kind}", style=dashed];')
+            print(f'  "{name}__artifact{i}" [label={_dot_text(ref)}, shape=note, style=""];')
+            print(f'  "{name}" -> "{name}__artifact{i}" [label={_dot_text(kind)}, style=dashed];')
     print("}")
 
 

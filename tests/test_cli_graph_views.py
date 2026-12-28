@@ -13,7 +13,13 @@ import pytest
 from typer.testing import CliRunner
 
 from multicz.cli import app
-from multicz.cli.commands.graph import _mermaid_text, _reachable, _render_tree, _walk_tree
+from multicz.cli.commands.graph import (
+    _dot_text,
+    _mermaid_text,
+    _reachable,
+    _render_tree,
+    _walk_tree,
+)
 
 CONFIG = """
 [components.api]
@@ -87,6 +93,10 @@ def test_mermaid_restricted_to_a_component(repo: Path):
 )
 def test_mermaid_labels_are_quoted(text: str, expected: str):
     assert _mermaid_text(text) == expected
+
+
+def test_dot_labels_keep_backslashes_and_quotes():
+    assert _dot_text(r'v:\s*"(\S+)"') == r'"v:\\s*\"(\\S+)\""'
 
 
 def test_dot_restricted_to_a_component(repo: Path):
